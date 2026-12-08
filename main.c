@@ -359,15 +359,6 @@ static LRESULT CALLBACK main_window_proc(HWND hwnd, UINT msg, WPARAM wparam, LPA
             break;
         }
 
-        case WM_DPICHANGED: {
-            ui_win_scale[i] = (float)HIWORD(wparam) / USER_DEFAULT_SCREEN_DPI;
-            if (resize_top_and_ui) {
-                ui_nk_scale = ui_win_scale[i];
-            }
-            SDL_SetWindowSize(ui_sdl_win[i], ui_win_scale[i] * ui_win_width[i], ui_win_scale[i] * ui_win_height[i]);
-            break;
-        }
-
         case WM_LBUTTONDOWN:
         case WM_LBUTTONUP:
         case WM_RBUTTONDOWN:
@@ -461,8 +452,29 @@ mouse_button:
 }
 #endif
 
-#ifndef _WIN32
 static bool sdl_win_resize_evt_watcher(void *, SDL_Event *event) {
+#ifdef _WIN32
+    if (
+        event->type == SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED
+    ) {
+        int i;
+        for (i = 0; i < SCREEN_COUNT; ++i) {
+            if (event->window.windowID == ui_sdl_win_id[i]) {
+                break;
+            }
+        }
+        if (i < SCREEN_COUNT) {
+            ui_win_scale[i] = SDL_GetWindowDisplayScale(ui_sdl_win[i]);
+
+            if (i == SCREEN_TOP) {
+                ui_nk_scale = ui_win_scale[i];
+            }
+
+            SDL_SetWindowSize(ui_sdl_win[i], ui_win_scale[i] * ui_win_width[i], ui_win_scale[i] * ui_win_height[i]);
+        }
+    }
+    return 0;
+#else
     if (
         event->type == SDL_EVENT_WINDOW_RESIZED ||
         event->type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED ||
@@ -479,8 +491,8 @@ static bool sdl_win_resize_evt_watcher(void *, SDL_Event *event) {
         }
     }
     return 0;
-}
 #endif
+}
 
 #define MIN_UPDATE_INTERVAL_US (33333)
 static bool decode_cond_wait(event_t *event)
@@ -981,10 +993,9 @@ static void main_windows(void) {
 #ifndef USE_SDL_RENDERER_ONLY
     rp_lock_init(comp_lock);
 #endif
-#else
+#endif
     // TODO
     SDL_AddEventWatch(sdl_win_resize_evt_watcher, NULL);
-#endif
 
     for (int i = 0; i < SCREEN_COUNT; ++i) {
         ui_sdl_win_id[i] = SDL_GetWindowID(ui_sdl_win[i]);
