@@ -364,9 +364,9 @@ void settings_apply_windows(void) {
             continue;
         if (i == SCREEN_BOT && file_settings.view_mode != VIEW_MODE_SEPARATE)
             continue;
-        SDL_SetWindowSize(ui_sdl_win[i], w->w, w->h);
         if (rect_on_screen(w->x, w->y, w->w, w->h))
             SDL_SetWindowPosition(ui_sdl_win[i], w->x, w->y);
+        SDL_SetWindowSize(ui_sdl_win[i], w->w, w->h);
     }
 }
 
